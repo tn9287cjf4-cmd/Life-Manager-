@@ -3,7 +3,7 @@
    Strategy: Cache-First avec fallback réseau et offline page
    ========================================================================== */
 
-const CACHE_VERSION = 'v9.0.0';
+const CACHE_VERSION = 'v9.1.0';
 const CACHE_NAME = `life-manager-${CACHE_VERSION}`;
 
 const ASSETS_TO_CACHE = [

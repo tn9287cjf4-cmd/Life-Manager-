@@ -224,6 +224,48 @@
     </section>
 
     <!-- VUE BUDGET -->
+    <section id="view-fridge" class="view hidden">
+      <div class="page-title">
+        <p class="eyebrow">NE RIEN GASPILLER</p>
+        <h2>Mon frigo 🧊</h2>
+        <p class="muted">Note ce que tu as dans le frigo et les dates de péremption pour consommer à temps.</p>
+      </div>
+
+      <div class="fridge-summary">
+        <div class="fridge-stat">
+          <span class="fridge-stat-icon">🧊</span>
+          <div>
+            <strong id="fridgeTotal">0</strong>
+            <small>articles en stock</small>
+          </div>
+        </div>
+        <div class="fridge-stat fridge-stat-alert">
+          <span class="fridge-stat-icon">⏰</span>
+          <div>
+            <strong id="fridgeExpiring">0</strong>
+            <small>à consommer vite</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">TON STOCK</p>
+            <h3>Contenu du frigo</h3>
+          </div>
+          <button class="pill-btn" id="addFridgeBtn">+ Article</button>
+        </div>
+        <div id="fridgeList" class="stack"></div>
+      </div>
+
+      <div class="panel">
+        <h3>🍳 Cuisiner avec mon frigo</h3>
+        <p class="muted" style="margin: 6px 0 12px;">Envoie tes articles du frigo dans la recherche de recettes pour voir ce que tu peux préparer avec.</p>
+        <button type="button" class="secondary-btn full" id="useFridgeInRecipes">Utiliser mes articles dans les recettes →</button>
+      </div>
+    </section>
+
     <section id="view-budget" class="view hidden">
       <div class="page-title">
         <p class="eyebrow">GARDER LE CONTRÔLE</p>
@@ -418,6 +460,9 @@
     </button>
     <button class="nav-item" data-tab="groceries">
       <span>🛒</span><small>Courses</small>
+    </button>
+    <button class="nav-item" data-tab="fridge">
+      <span>🧊</span><small>Frigo</small>
     </button>
     <button class="nav-item" data-tab="budget">
       <span>💸</span><small>Budget</small>

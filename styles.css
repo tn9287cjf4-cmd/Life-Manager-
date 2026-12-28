@@ -1220,3 +1220,64 @@ dialog::backdrop {
   .bottom-nav, .topbar-actions, .more-menu { display: none !important; }
   body { padding-bottom: 0; }
 }
+
+/* ===== MODULE FRIGO ===== */
+.fridge-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.fridge-stat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.fridge-stat-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-md);
+  background: var(--purple-light);
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.fridge-stat strong {
+  display: block;
+  font: 900 22px var(--font-display);
+  line-height: 1.1;
+}
+.fridge-stat small { color: var(--muted); font-size: 11px; }
+
+.fridge-stat-alert .fridge-stat-icon { background: var(--warning-bg); }
+.fridge-stat-alert strong { color: var(--warning); }
+
+.fridge-row { border-bottom: 1px solid var(--line); }
+.fridge-row:last-child { border-bottom: none; }
+
+.expiry-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: var(--radius-full);
+  padding: 2px 8px;
+  margin-top: 3px;
+}
+.expiry-badge.ok { background: var(--success-bg); color: var(--success); }
+.expiry-badge.soon { background: var(--warning-bg); color: var(--warning); }
+.expiry-badge.today { background: var(--danger-bg); color: var(--danger); }
+.expiry-badge.expired { background: var(--danger-bg); color: var(--danger); text-decoration: line-through; }
+
+@media (max-width: 380px) {
+  .bottom-nav .nav-item span { font-size: 17px; }
+  .bottom-nav .nav-item small { font-size: 8px; }
+}

@@ -11,7 +11,7 @@
 
 const STORAGE_KEY = 'life-manager-local-v1';
 const THEME_KEY = 'life-manager-theme';
-const APP_VERSION = '9.0.0';
+const APP_VERSION = '9.1.0';
 
 const DEFAULT_DATA = {
   budget: 0,
@@ -24,6 +24,7 @@ const DEFAULT_DATA = {
   customRecipes: [],
   favoriteRecipes: [],
   savings: [],
+  fridgeItems: [],
 };
 
 /* ==========================================================================
@@ -347,6 +348,7 @@ const Renderer = {
     this.renderExpenses();
     this.renderSavings();
     this.renderRecipes();
+    this.renderFridge();
   },
 
   renderDashboard() {
@@ -587,6 +589,47 @@ const Renderer = {
         <button type="button" class="delete-btn" data-delete-saving="${s.id}" aria-label="Supprimer">×</button>
       </div>
     `).join('') || '<p class="muted">Aucune somme enregistrée. Ajoute ton premier versement ! 🌱</p>';
+  },
+
+  getFridgeExpiryInfo(item) {
+    const days = Calculations.daysUntil(item.expiryDate);
+    if (days === null) return { days: null, label: 'Sans date de péremption', className: '' };
+    if (days < 0) return { days, label: `Expiré depuis ${Math.abs(days)} j`, className: 'expired' };
+    if (days === 0) return { days, label: "Expire aujourd'hui !", className: 'today' };
+    if (days <= 3) return { days, label: `Expire dans ${days} j`, className: 'soon' };
+    return { days, label: `Expire le ${fmtDate(item.expiryDate)}`, className: 'ok' };
+  },
+
+  renderFridge() {
+    const items = DataStore.data.fridgeItems || [];
+    const withInfo = items.map((item) => ({ item, info: this.getFridgeExpiryInfo(item) }));
+    
+    // Tri : par date de péremption croissante, sans date à la fin
+    withInfo.sort((a, b) => {
+      if (a.info.days === null && b.info.days === null) return 0;
+      if (a.info.days === null) return 1;
+      if (b.info.days === null) return -1;
+      return a.info.days - b.info.days;
+    });
+    
+    const expiringSoon = withInfo.filter((x) => x.info.days !== null && x.info.days <= 3).length;
+    $('#fridgeTotal').textContent = items.length;
+    $('#fridgeExpiring').textContent = expiringSoon;
+    
+    $('#fridgeList').innerHTML = withInfo.map(({ item, info }) => `
+      <div class="list-row fridge-row">
+        <div class="meal-emoji">${escapeHtml(item.emoji || '🧊')}</div>
+        <div class="row-main">
+          <strong>${escapeHtml(item.name)}</strong>
+          <small>
+            ${item.qty ? escapeHtml(item.qty) + ' · ' : ''}
+            <span class="expiry-badge ${info.className}">${escapeHtml(info.label)}</span>
+          </small>
+        </div>
+        <button type="button" class="edit-btn" data-edit-fridge="${item.id}" aria-label="Modifier">✎</button>
+        <button type="button" class="delete-btn" data-delete-fridge="${item.id}" aria-label="Supprimer">×</button>
+      </div>
+    `).join('') || '<p class="muted">Ton frigo est vide. Ajoute tes premiers articles ! 🧊</p>';
   },
 
   renderRecipes() {
@@ -844,6 +887,19 @@ const DialogManager = {
             DataStore.data.expenses.unshift({ id: generateId(), name: values.name, amount });
             DataStore.data.spent += amount;
           }
+        };
+        break;
+      
+      case 'fridge':
+        title = existing ? "Modifier l'article du frigo" : 'Ajouter un article au frigo';
+        fieldsHtml = this.fieldHtml('Article', 'name', 'text', 'Ex. yaourts', true, existing?.name) +
+                     this.fieldHtml('Quantité (facultatif)', 'qty', 'text', 'Ex. 4 pièces', false, existing?.qty) +
+                     this.fieldHtml('Date de péremption (facultatif)', 'expiryDate', 'date', '', false, existing?.expiryDate) +
+                     this.fieldHtml('Emoji', 'emoji', 'text', '🧊', false, existing?.emoji);
+        handler = (v) => {
+          const fridgeData = { name: v.name, qty: v.qty || '', expiryDate: v.expiryDate || '', emoji: v.emoji || '🧊' };
+          if (existing) Object.assign(existing, fridgeData);
+          else DataStore.data.fridgeItems.push({ id: generateId(), ...fridgeData });
         };
         break;
       
@@ -1194,6 +1250,9 @@ const App = {
     // Vérifier les rappels de factures
     this.checkBillReminders();
     
+    // Vérifier les péremptions du frigo
+    this.checkFridgeExpiries();
+    
     // Enregistrer le service worker
     this.registerServiceWorker();
     
@@ -1270,6 +1329,21 @@ const App = {
     
     // ===== REPAS =====
     $('#addMealBtn')?.addEventListener('click', () => DialogManager.open('meal'));
+    
+    // ===== FRIGO =====
+    $('#addFridgeBtn')?.addEventListener('click', () => DialogManager.open('fridge'));
+    
+    $('#useFridgeInRecipes')?.addEventListener('click', () => {
+      const items = DataStore.data.fridgeItems || [];
+      if (!items.length) {
+        UI.toast('Ajoute d\'abord des articles à ton frigo 🧊');
+        return;
+      }
+      $('#fridgeIngredients').value = items.map((i) => i.name).join(', ');
+      UI.showTab('meals');
+      Renderer.renderRecipes();
+      UI.toast('Articles du frigo envoyés dans la recherche ! 🍳');
+    });
     
     // ===== RECETTES =====
     const debouncedRenderRecipes = debounce(() => Renderer.renderRecipes(), 200);
@@ -1371,6 +1445,7 @@ const App = {
         editMeal: ['meal', 'meals'],
         editExpense: ['expense', 'expenses'],
         editSaving: ['saving', 'savings'],
+        editFridge: ['fridge', 'fridgeItems'],
       };
       
       for (const [dataAttr, [kind, collection]] of Object.entries(editMap)) {
@@ -1389,6 +1464,7 @@ const App = {
         deleteMeal: 'meals',
         deleteExpense: 'expenses',
         deleteSaving: 'savings',
+        deleteFridge: 'fridgeItems',
       };
       
       for (const [dataAttr, collection] of Object.entries(deleteMap)) {
@@ -1444,6 +1520,19 @@ const App = {
       setTimeout(() => {
         UI.toast(`🧾 Rappel : ${dueSoon.length} facture(s) bientôt à échéance`, 4000);
       }, 1000);
+    }
+  },
+  
+  checkFridgeExpiries() {
+    const items = DataStore.data.fridgeItems || [];
+    const urgent = items.filter((item) => {
+      const days = Calculations.daysUntil(item.expiryDate);
+      return days !== null && days <= 3;
+    });
+    if (urgent.length) {
+      setTimeout(() => {
+        UI.toast(`🧊 Frigo : ${urgent.length} article(s) à consommer vite (péremption proche ou expirée)`, 4000);
+      }, 2500);
     }
   },
   

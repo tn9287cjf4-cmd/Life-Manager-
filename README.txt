@@ -64,3 +64,15 @@ COMPATIBILITÉ
 VERSION
 -------
 v9.0.0 — Optimisation complète
+
+NOUVEAU EN V9.1 — FRIGO
+-----------------------
+- Onglet Frigo dédié (🧊) dans la navigation.
+- Enregistrement des articles avec quantité, date de péremption et emoji.
+- Tri automatique par date de péremption la plus proche.
+- Badges de statut : à consommer vite (≤ 3 jours), expire aujourd'hui, expiré.
+- Compteur "à consommer vite" et alerte au démarrage de l'app.
+- Bouton "Utiliser mes articles dans les recettes" qui remplit
+  automatiquement la recherche "Que cuisiner avec mon frigo ?".
+- Les données existantes sont conservées : la nouvelle collection
+  fridgeItems est ajoutée à la clé de stockage existante sans écrasement.
