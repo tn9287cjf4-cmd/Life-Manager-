@@ -1,0 +1,22 @@
+{
+  "name": "Life Manager — Ton quotidien organisé",
+  "short_name": "Life Manager",
+  "description": "Ton assistant personnel pour organiser ta vie : repas, courses, budget, factures, épargne et tâches.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#faf9fd",
+  "theme_color": "#7357d8",
+  "lang": "fr",
+  "scope": "./",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["productivity", "lifestyle"],
+  "screenshots": []
+}

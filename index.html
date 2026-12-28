@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#7357d8">
+  <meta name="description" content="Life Manager — ton quotidien mieux organisé.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <title>Life Manager</title>
+  <script>
+    // Applique le thème sauvegardé avant le rendu pour éviter le flash
+    try {
+      const saved = localStorage.getItem('life-manager-theme');
+      if (saved) document.documentElement.dataset.theme = saved;
+      else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    } catch(e) {}
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-title">
+      <p class="eyebrow">TON PETIT COCKPIT PERSONNEL</p>
+      <h1>Life <span>Manager</span> <span class="logo-spark">✦</span></h1>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="themeToggle" aria-label="Changer de thème" title="Thème clair/sombre">
+        <span class="theme-icon">🌙</span>
+      </button>
+      <button class="avatar" aria-label="Profil">M</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- TABLEAU DE BORD -->
+    <section class="welcome">
+      <div class="welcome-content">
+        <p class="eyebrow">BONJOUR 👋</p>
+        <h2>On organise<br>ta journée ?</h2>
+        <p class="muted" id="todayLabel"></p>
+      </div>
+      <div class="welcome-emoji" id="welcomeEmoji">☀️</div>
+    </section>
+
+    <section class="summary-grid" aria-label="Résumé rapide">
+      <article class="summary-card lilac">
+        <div class="card-icon">💜</div>
+        <small>Budget restant</small>
+        <strong id="budgetLeft">0 €</strong>
+        <span id="budgetHint">Ce mois-ci</span>
+      </article>
+      <article class="summary-card peach">
+        <div class="card-icon">🧾</div>
+        <small>Factures à venir</small>
+        <strong id="billCount">0</strong>
+        <span>À régler</span>
+      </article>
+      <article class="summary-card mint">
+        <div class="card-icon">🛒</div>
+        <small>Liste de courses</small>
+        <strong id="groceryCount">0</strong>
+        <span>Articles à acheter</span>
+      </article>
+      <article class="summary-card butter">
+        <div class="card-icon">✅</div>
+        <small>Tâches restantes</small>
+        <strong id="taskCount">0</strong>
+        <span>À faire</span>
+      </article>
+    </section>
+
+    <!-- APERÇU REPAS -->
+    <section class="panel">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">LE MENU DE LA SEMAINE</p>
+          <h3>À table ! 🍓</h3>
+        </div>
+        <button class="text-btn" data-tab="meals">Tout voir →</button>
+      </div>
+      <div id="mealPreview" class="meal-preview"></div>
+    </section>
+
+    <!-- APERÇU TÂCHES -->
+    <section class="panel">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">PETITS PAS, GRAND EFFET</p>
+          <h3>À faire aujourd'hui</h3>
+        </div>
+        <button class="text-btn" data-tab="tasks">Voir tout →</button>
+      </div>
+      <div id="taskPreview" class="task-list"></div>
+      <form id="quickTaskForm" class="inline-form">
+        <input id="quickTask" placeholder="Ajouter une petite tâche…" maxlength="90" required>
+        <button class="round-add" aria-label="Ajouter">+</button>
+      </form>
+    </section>
+
+    <!-- VUE REPAS -->
+    <section id="view-meals" class="view hidden">
+      <div class="page-title">
+        <p class="eyebrow">MIEUX MANGER, MOINS JETER</p>
+        <h2>Mes repas 🍝</h2>
+        <p class="muted">Tes recettes préférées, des idées chaudes et des repas adaptés à ce que tu as déjà.</p>
+      </div>
+
+      <div class="panel">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">BIBLIOTHÈQUE DE RECETTES</p>
+            <h3>Mon livre de recettes 🍲</h3>
+          </div>
+          <span class="recipe-count" id="recipeCount">0 idées</span>
+        </div>
+        <input id="recipeSearch" class="recipe-search" type="search" placeholder="Rechercher un plat ou un ingrédient…">
+        
+        <div class="recipe-quick-filters">
+          <select id="recipeQuizType" aria-label="Type de plat">
+            <option value="all">Tout</option>
+            <option value="Pâtes">Pâtes</option>
+            <option value="Riz">Riz</option>
+            <option value="Classique">Classique</option>
+            <option value="Poisson">Poisson</option>
+            <option value="Four">Au four</option>
+            <option value="Dessert">Dessert</option>
+          </select>
+          <select id="recipeQuizTime" aria-label="Temps de préparation">
+            <option value="all">Tout temps</option>
+            <option value="20">≤ 20 min</option>
+            <option value="30">≤ 30 min</option>
+            <option value="45">≤ 45 min</option>
+          </select>
+          <button type="button" class="secondary-btn" id="recipeQuizGo">Filtrer</button>
+        </div>
+
+        <div class="recipe-filters">
+          <select id="recipeCategory" aria-label="Catégorie">
+            <option value="all">Toutes catégories</option>
+            <option>Pâtes</option><option>Riz</option><option>Four</option>
+            <option>Classique</option><option>Mijoté</option><option>Asiatique</option>
+            <option>Poisson</option><option>Œufs</option><option>Soupe</option>
+            <option>Wraps</option><option>Dessert</option><option>Personnelle</option>
+          </select>
+          <select id="recipeTime" aria-label="Temps max">
+            <option value="all">Tous les temps</option>
+            <option value="20">20 min max</option>
+            <option value="30">30 min max</option>
+            <option value="45">45 min max</option>
+          </select>
+          <button type="button" class="filter-fav" id="favoritesOnly">♡ Favoris</button>
+        </div>
+
+        <div class="fridge-box">
+          <strong>🧊 Que cuisiner avec mon frigo ?</strong>
+          <p class="muted">Sépare les ingrédients par une virgule.</p>
+          <input id="fridgeIngredients" class="recipe-search" placeholder="Ex. poulet, riz, crème, courgette">
+          <button type="button" class="secondary-btn" id="clearFridge">Effacer</button>
+        </div>
+
+        <div id="recipeResults" class="recipe-grid"></div>
+
+        <details class="custom-recipe-section">
+          <summary>✍️ Ajouter ma recette perso</summary>
+          <form id="customRecipeForm" class="custom-recipe-form">
+            <input id="customRecipeName" placeholder="Nom de la recette" required>
+            <textarea id="customRecipeIngredients" rows="3" placeholder="Ingrédients séparés par des virgules" required></textarea>
+            <textarea id="customRecipeSteps" rows="3" placeholder="Préparation (facultatif)"></textarea>
+            <button class="primary-btn">Enregistrer ma recette</button>
+          </form>
+        </details>
+      </div>
+
+      <div class="panel">
+        <div class="section-head">
+          <h3>Mon menu de la semaine</h3>
+          <button class="pill-btn" id="addMealBtn">+ Ajouter</button>
+        </div>
+        <div id="mealList" class="stack"></div>
+      </div>
+    </section>
+
+    <!-- VUE COURSES -->
+    <section id="view-groceries" class="view hidden">
+      <div class="page-title">
+        <p class="eyebrow">FAIRE LES COURSES SANS RIEN OUBLIER</p>
+        <h2>Ma liste de courses 🛒</h2>
+        <p class="muted">Retrouve ici tes achats à prévoir.</p>
+      </div>
+
+      <div class="grocery-summary">
+        <div class="grocery-stat">
+          <span class="grocery-stat-icon">🛍️</span>
+          <div>
+            <strong id="groceryRemaining">0</strong>
+            <small>à acheter</small>
+          </div>
+        </div>
+        <div class="grocery-stat">
+          <span class="grocery-stat-icon">✅</span>
+          <div>
+            <strong id="groceryDone">0</strong>
+            <small>dans le panier</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">TA LISTE</p>
+            <h3>À ne pas oublier</h3>
+          </div>
+          <button class="pill-btn" id="addGroceryBtn">+ Article</button>
+        </div>
+        <div id="groceryList" class="stack"></div>
+        <div class="grocery-footer">
+          <button type="button" class="secondary-btn" id="clearBought">Retirer les articles cochés</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VUE BUDGET -->
+    <section id="view-budget" class="view hidden">
+      <div class="page-title">
+        <p class="eyebrow">GARDER LE CONTRÔLE</p>
+        <h2>Mon budget 💸</h2>
+        <p class="muted">Un petit coup d'œil avant de craquer.</p>
+      </div>
+
+      <div class="panel">
+        <h3>Paramètres du budget</h3>
+        <div class="budget-form">
+          <label>Budget mensuel (€)
+            <input id="monthlyBudget" type="number" min="0" step="0.01" placeholder="Ex. 1960">
+          </label>
+          <label>Dépenses déjà effectuées (€)
+            <input id="spentAmount" type="number" min="0" step="0.01" placeholder="0">
+          </label>
+        </div>
+        <div class="budget-result">
+          <small>Reste à vivre estimé</small>
+          <strong id="budgetResult">0 €</strong>
+        </div>
+        <button class="primary-btn full" id="saveBudget">Enregistrer mon budget</button>
+      </div>
+
+      <div class="panel">
+        <div class="section-head">
+          <h3>Ajouter une dépense</h3>
+        </div>
+        <form id="expenseForm" class="form-grid">
+          <input id="expenseName" placeholder="Ex. vêtements" required maxlength="70">
+          <input id="expenseValue" type="number" min="0.01" step="0.01" placeholder="Montant (€)" required>
+          <button class="primary-btn full">Ajouter la dépense</button>
+        </form>
+        <div id="expenseList" class="stack"></div>
+      </div>
+    </section>
+
+    <!-- VUE FACTURES -->
+    <section id="view-bills" class="view hidden">
+      <div class="page-title">
+        <p class="eyebrow">NE PLUS RIEN OUBLIER</p>
+        <h2>Mes factures 🧾</h2>
+        <p class="muted">Note les échéances et coche-les dès qu'elles sont payées.</p>
+      </div>
+
+      <div class="bill-totals">
+        <article class="bill-total-card bill-total-main">
+          <small>Total mensuel récurrent</small>
+          <strong id="billMonthlyTotal">0 €</strong>
+          <span>Factures mensuelles actives</span>
+        </article>
+        <article class="bill-total-card">
+          <small>Estimation annuelle</small>
+          <strong id="billAnnualTotal">0 €</strong>
+          <span>Mensuel × 12</span>
+        </article>
+        <article class="bill-total-card">
+          <small>Encore à payer</small>
+          <strong id="billUnpaidTotal">0 €</strong>
+          <span id="billUnpaidCount">0 facture</span>
+        </article>
+      </div>
+
+      <div class="panel">
+        <div class="section-head">
+          <h3>Échéances</h3>
+          <button class="pill-btn" id="addBillBtn">+ Facture</button>
+        </div>
+        <div id="billList" class="stack"></div>
+      </div>
+    </section>
+
+    <!-- VUE ÉPARGNE -->
+    <section id="view-savings" class="view hidden">
+      <div class="page-title">
+        <p class="eyebrow">CHAQUE PETIT MONTANT COMPTE</p>
+        <h2>Mon épargne 💰</h2>
+        <p class="muted">Note chaque somme mise de côté et regarde ton épargne grandir.</p>
+      </div>
+
+      <div class="savings-summary">
+        <article class="savings-total-card">
+          <small>Épargne cumulée</small>
+          <strong id="savingsTotal">0 €</strong>
+          <span>Sommes enregistrées</span>
+        </article>
+        <article class="savings-month-card">
+          <small>Mis de côté ce mois-ci</small>
+          <strong id="savingsMonthTotal">0 €</strong>
+          <span id="savingsMonthLabel">Ce mois</span>
+        </article>
+      </div>
+
+      <div class="panel">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">TON ÉVOLUTION</p>
+            <h3>Épargne des 6 derniers mois</h3>
+          </div>
+          <span class="savings-chart-icon">📈</span>
+        </div>
+        <div id="savingsChart" class="savings-chart" aria-label="Graphique des sommes épargnées par mois"></div>
+        <p class="muted savings-chart-note">Montants ajoutés chaque mois, hors retraits.</p>
+      </div>
+
+      <div class="panel">
+        <div class="section-head">
+          <h3>Ajouter une somme épargnée</h3>
+          <span>✨</span>
+        </div>
+        <form id="savingsForm" class="savings-form">
+          <label>Date
+            <input id="savingsDate" type="date" required>
+          </label>
+          <label>Montant (€)
+            <input id="savingsAmount" type="number" min="0.01" step="0.01" placeholder="Ex. 100" required>
+          </label>
+          <label>Note (facultatif)
+            <input id="savingsNote" type="text" maxlength="90" placeholder="Ex. épargne du mois">
+          </label>
+          <button class="primary-btn">Enregistrer cette épargne</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="section-head">
+          <h3>Historique de mon épargne</h3>
+          <span id="savingsEntryCount" class="muted">0 versement</span>
+        </div>
+        <div id="savingsList" class="stack"></div>
+      </div>
+    </section>
+
+    <!-- VUE TÂCHES -->
+    <section id="view-tasks" class="view hidden">
+      <div class="page-title">
+        <p class="eyebrow">UN TRUC À LA FOIS</p>
+        <h2>Mes tâches 🌈</h2>
+        <p class="muted">Chaque petite case cochée, c'est une victoire.</p>
+      </div>
+
+      <div class="panel">
+        <form id="taskForm" class="inline-form">
+          <input id="taskInput" placeholder="Qu'est-ce qu'on doit faire ?" required maxlength="90">
+          <button class="round-add">+</button>
+        </form>
+        <div id="taskList" class="task-list"></div>
+      </div>
+    </section>
+
+    <!-- VUE RÉGLAGES / DONNÉES -->
+    <section id="view-settings" class="view hidden">
+      <div class="page-title">
+        <p class="eyebrow">GESTION DE TES DONNÉES</p>
+        <h2>Réglages ⚙️</h2>
+        <p class="muted">Sauvegarde et restaure tes données en toute sécurité.</p>
+      </div>
+
+      <div class="panel">
+        <h3>📦 Sauvegarde & Restauration</h3>
+        <p class="muted">Exporte tes données pour les garder en sécurité ou les transférer sur un autre appareil.</p>
+        <div class="settings-actions">
+          <button class="primary-btn" id="exportDataBtn">⬇️ Exporter mes données (JSON)</button>
+          <label class="secondary-btn file-label">
+            ⬆️ Importer des données
+            <input type="file" id="importFileInput" accept=".json" hidden>
+          </label>
+        </div>
+      </div>
+
+      <div class="panel danger-zone">
+        <h3>⚠️ Zone sensible</h3>
+        <p class="muted">Ces actions sont irréversibles. Pense à exporter tes données avant.</p>
+        <button class="danger-btn" id="clearAllDataBtn">🗑️ Effacer toutes mes données</button>
+      </div>
+
+      <div class="panel">
+        <h3>ℹ️ À propos</h3>
+        <p class="muted">Life Manager v9.0 — Ton assistant personnel pour une vie mieux organisée.</p>
+        <p class="muted">Tes données restent locales sur ton appareil (localStorage).</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- NAVIGATION BASSE -->
+  <nav class="bottom-nav" aria-label="Navigation principale">
+    <button class="nav-item active" data-tab="home">
+      <span>🏡</span><small>Accueil</small>
+    </button>
+    <button class="nav-item" data-tab="meals">
+      <span>🍝</span><small>Repas</small>
+    </button>
+    <button class="nav-item" data-tab="groceries">
+      <span>🛒</span><small>Courses</small>
+    </button>
+    <button class="nav-item" data-tab="budget">
+      <span>💸</span><small>Budget</small>
+    </button>
+    <button class="nav-item" data-tab="more">
+      <span>📋</span><small>Plus</small>
+    </button>
+  </nav>
+
+  <!-- MENU "PLUS" (bottom sheet) -->
+  <div id="moreMenu" class="more-menu hidden">
+    <div class="more-menu-backdrop"></div>
+    <div class="more-menu-content">
+      <div class="more-menu-header">
+        <h3>Plus d'options</h3>
+        <button class="close-btn" id="closeMoreMenu">×</button>
+      </div>
+      <div class="more-menu-grid">
+        <button class="more-menu-item" data-tab="bills">
+          <span>🧾</span><small>Factures</small>
+        </button>
+        <button class="more-menu-item" data-tab="savings">
+          <span>💰</span><small>Épargne</small>
+        </button>
+        <button class="more-menu-item" data-tab="tasks">
+          <span>✅</span><small>Tâches</small>
+        </button>
+        <button class="more-menu-item" data-tab="settings">
+          <span>⚙️</span><small>Réglages</small>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIALOG GENÉRIQUE -->
+  <dialog id="itemDialog">
+    <form method="dialog" id="dialogForm" class="dialog-card">
+      <div class="dialog-head">
+        <h3 id="dialogTitle">Ajouter</h3>
+        <button type="button" class="close-btn" id="dialogClose" aria-label="Fermer">×</button>
+      </div>
+      <div id="dialogFields"></div>
+      <div class="dialog-actions">
+        <button type="button" class="secondary-btn" id="dialogCancel">Annuler</button>
+        <button type="submit" class="primary-btn" id="dialogSave" value="default">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- DIALOG RECETTE -->
+  <dialog id="recipeDialog">
+    <div class="dialog-card recipe-dialog-card">
+      <div class="dialog-head">
+        <h3 id="recipeDialogTitle">Recette</h3>
+        <button type="button" class="close-btn" id="recipeDialogClose" aria-label="Fermer">×</button>
+      </div>
+      <div id="recipeDialogBody"></div>
+    </div>
+  </dialog>
+
+  <div id="toast" role="status" class="toast"></div>
+
+  <script src="recipes.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
